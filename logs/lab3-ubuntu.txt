@@ -1,0 +1,243 @@
+# Lab3 Ubuntu VM execution log
+
+[1;36mLab3 / Ubuntu VM / Figure 01[0m
+
+OS: Ubuntu 26.04.1 LTS
+[1;32m$[0m uname -m
+aarch64
+gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+[1;32m$[0m pkg-config --modversion gtk4
+4.22.4
+[1;32m$[0m make -s -B -j2 all
+Build complete: 14 executables
+Targets: bounded_buffer chat_client chat_server gtk_demo hello_turn messenger_gui messenger_server tcp_echo_client tcp_echo_server text_editor thread_demo udp_echo_client udp_echo_server web_server 
+
+[1;36mLab3 / Ubuntu VM / Figure 02[0m
+
+[1;32m$[0m ./bin/thread_demo
+[1] pthread_create / pthread_join: 1..1000을 쓰레드 4개로 나누어 합산
+  worker 0: sum(1..250) = 31375, is main thread? no
+  worker 1: sum(251..500) = 93875, is main thread? no
+  worker 3: sum(751..1000) = 218875, is main thread? no
+  worker 2: sum(501..750) = 156375, is main thread? no
+  main: total = 500500 (expected 500500)
+
+[2] 분리된 쓰레드: join 대신 조건변수로 완료를 기다린다
+  detach state = PTHREAD_CREATE_DETACHED
+  detached worker 0 finished
+  detached worker 1 finished
+  detached worker 2 finished
+  main: all 3 detached workers reported
+
+[3] pthread_cancel: 0.7초 뒤 작업 쓰레드를 취소
+  worker tick 1
+  worker tick 2
+  worker tick 3
+  worker tick 4
+  cleanup handler: free(work buffer)
+  main: join result is PTHREAD_CANCELED
+
+[4] 쓰레드 2개가 각각 1000000번 증가
+  without mutex: 1118568
+  with mutex   : 2000000 (expected 2000000)
+
+[5] pthread_rwlock: reader 3개와 writer 1개
+  reader 0: version 1 (reading)
+  reader 1: version 1 (reading)
+  reader 2: version 1 (reading)
+  writer  : version -> 2 (exclusive)
+  reader 2: version 2 (reading)
+  reader 1: version 2 (reading)
+  reader 0: version 2 (reading)
+  main: final version 2
+
+[1;36mLab3 / Ubuntu VM / Figure 03[0m
+
+[1;32m$[0m ./bin/bounded_buffer -p 3 -c 2 -n 6 -b 4 -d 50
+producers=3 consumers=2 items/producer=6 buffer=4 max_delay=50ms
+P2 put  2001   [1/4]
+			C1 got  2001   [0/4]
+P3 put  3001   [1/4]
+			C2 got  3001   [0/4]
+P3 put  3002   [1/4]
+P3 put  3003   [2/4]
+P2 put  2002   [3/4]
+			C2 got  3002   [2/4]
+P3 put  3004   [3/4]
+			C2 got  3003   [2/4]
+P1 put  1001   [3/4]
+			C1 got  2002   [2/4]
+P2 put  2003   [3/4]
+P1 put  1002   [4/4]
+			C2 got  3004   [3/4]
+P3 put  3005   [4/4]
+			C2 got  1001   [3/4]
+			C1 got  2003   [2/4]
+P1 put  1003   [3/4]
+P2 put  2004   [4/4]
+			C1 got  1002   [3/4]
+			C2 got  3005   [2/4]
+			C2 got  1003   [1/4]
+P3 put  3006   [2/4]
+P2 put  2005   [3/4]
+			C2 got  2004   [2/4]
+P1 put  1004   [3/4]
+			C1 got  3006   [2/4]
+P2 put  2006   [3/4]
+			C2 got  2005   [2/4]
+P1 put  1005   [3/4]
+			C2 got  1004   [2/4]
+P1 put  1006   [3/4]
+			C1 got  2006   [2/4]
+			C2 got  1005   [1/4]
+			C2 got  1006   [0/4]
+
+--- summary ---
+consumer C1 consumed 6 items
+consumer C2 consumed 12 items
+produced 18 items (sum 36063), consumed 18 items (sum 36063)
+max items in buffer: 4 / 4
+per-producer FIFO order seen by each consumer: OK
+result: PASS
+
+[1;32m$[0m ./bin/bounded_buffer -p 8 -c 8 -n 500 -b 3 -d 0 | tail -n 13
+--- summary ---
+consumer C1 consumed 520 items
+consumer C2 consumed 487 items
+consumer C3 consumed 423 items
+consumer C4 consumed 585 items
+consumer C5 consumed 576 items
+consumer C6 consumed 455 items
+consumer C7 consumed 454 items
+consumer C8 consumed 500 items
+produced 4000 items (sum 19002000), consumed 4000 items (sum 19002000)
+max items in buffer: 3 / 3
+per-producer FIFO order seen by each consumer: OK
+result: PASS
+
+[1;36mLab3 / Ubuntu VM / Figure 04[0m
+
+[1;32m$[0m ./bin/hello_turn 3
+[ 0.00s] hello child (1)
+[ 1.00s] hello parent (1)
+[ 2.00s] hello child (2)
+[ 3.01s] hello parent (2)
+[ 4.01s] hello child (3)
+[ 5.01s] hello parent (3)
+
+[1;36mLab3 / Ubuntu VM / Figure 05[0m
+
+[1;32m$[0m printf 'hello\nsecond line\n' | ./bin/tcp_echo_client
+connected to 127.0.0.1:9001 (Ctrl-D to quit)
+echo: hello
+echo: second line
+[1;32m$[0m printf 'udp datagram\n' | ./bin/udp_echo_client
+sending to 127.0.0.1:9002 (Ctrl-D to quit)
+reply: UDP DATAGRAM
+--- tcp_echo_server
+TCP echo server listening on port 9001
+connected: 127.0.0.1:44486
+[1070730] 127.0.0.1:44486: 6 bytes: hello
+[1070730] 127.0.0.1:44486: 12 bytes: second line
+[1070730] 127.0.0.1:44486: disconnected
+--- udp_echo_server
+UDP echo server on port 9002
+127.0.0.1:54488 sent 12 bytes: udp datagram
+
+[1;36mLab3 / Ubuntu VM / Figure 06[0m
+
+--- client a
+* welcome, guest2. /nick NAME to rename, /who, /help, /quit
+* guest1 is now known as carol
+* guest3 joined the chat
+* guest2 is now known as alice
+* guest3 is now known as bob
+[bob] hello alice
+* 3 online: carol, alice, bob
+* bye
+disconnected from server
+--- client b
+* welcome, guest3. /nick NAME to rename, /who, /help, /quit
+* guest2 is now known as alice
+* guest3 is now known as bob
+[alice] hi from alice
+* alice left the chat
+* bye
+disconnected from server
+--- client c
+* welcome, guest1. /nick NAME to rename, /who, /help, /quit
+* guest2 joined the chat
+* guest1 is now known as carol
+* guest3 joined the chat
+* guest2 is now known as alice
+* guest3 is now known as bob
+* name must be 1-16 letters, digits, _ or - and not in use
+[alice] hi from alice
+[bob] hello alice
+* alice left the chat
+* bob left the chat
+* bye
+disconnected from server
+--- chat_server
+chat server (epoll) listening on port 9003
+connected: guest1 from 127.0.0.1:33470 (fd 5)
+* guest1 joined the chat
+connected: guest2 from 127.0.0.1:33464 (fd 6)
+* guest2 joined the chat
+* guest1 is now known as carol
+connected: guest3 from 127.0.0.1:33478 (fd 7)
+* guest3 joined the chat
+* guest2 is now known as alice
+* guest3 is now known as bob
+[alice] hi from alice
+[bob] hello alice
+* alice left the chat
+* bob left the chat
+* carol left the chat
+
+[1;36mLab3 / Ubuntu VM / Figure 07[0m
+
+[1;32m$[0m curl -si http://localhost:8080/hello.txt
+HTTP/1.1 200 OK
+Server: lab3-web/1.0
+Content-Type: text/plain; charset=utf-8
+Content-Length: 32
+Connection: close
+
+Hello from the Lab3 web server.
+
+[1;32m$[0m curl -s --data-urlencode "title=Lab3" --data-urlencode "message=a&b <tag>" http://localhost:8080/cgi-bin/form.cgi | grep "<td>"
+<tr><th>REQUEST_METHOD</th><td>POST</td></tr>
+<tr><th>CONTENT_TYPE</th><td>application/x-www-form-urlencoded</td></tr>
+<tr><th>원본 데이터</th><td><code>title=Lab3&amp;message=a%26b+%3Ctag%3E</code></td></tr>
+<tr><td>title</td><td>Lab3</td></tr>
+<tr><td>message</td><td>a&amp;b &lt;tag&gt;</td></tr>
+[1;32m$[0m curl -s --data "x=1&y=2" "http://localhost:8080/cgi-bin/env.sh?q=1"
+CGI environment seen by /home/parallels/lab3/www/cgi-bin/env.sh
+
+GATEWAY_INTERFACE  = CGI/1.1
+SERVER_SOFTWARE    = lab3-web/1.0
+SERVER_PROTOCOL    = HTTP/1.1
+SERVER_NAME        = localhost:8080
+SERVER_PORT        = 8080
+REQUEST_METHOD     = POST
+REQUEST_URI        = /cgi-bin/env.sh?q=1
+SCRIPT_NAME        = /cgi-bin/env.sh
+QUERY_STRING       = q=1
+REMOTE_ADDR        = 127.0.0.1
+CONTENT_TYPE       = application/x-www-form-urlencoded
+CONTENT_LENGTH     = 7
+
+stdin body:
+x=1&y=2
+[1;32m$[0m curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/missing.html
+404
+[1;32m$[0m curl -s -o /dev/null -w "%{http_code}\n" --path-as-is http://localhost:8080/../../etc/passwd
+400
+--- web_server
+serving /home/parallels/lab3/www on http://localhost:8080/
+127.0.0.1 "GET /hello.txt" 200 32
+127.0.0.1 "POST /cgi-bin/form.cgi" 200 631
+127.0.0.1 "POST /cgi-bin/env.sh?q=1" 200 479
+127.0.0.1 "GET /missing.html" 404 203
+127.0.0.1 "GET /../../etc/passwd" 400 206
