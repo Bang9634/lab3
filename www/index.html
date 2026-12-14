@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Lab3 웹 서버</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<h1>Lab3 간단한 웹 서버</h1>
+<p>정적 파일(GET), 폼 전송(GET·POST), CGI 실행을 확인하는 페이지입니다.</p>
+
+<h2>GET 폼</h2>
+<form action="/cgi-bin/form.cgi" method="get">
+  <label>이름 <input name="name" value="홍길동"></label>
+  <label>과목 <input name="course" value="오픈소스 프로젝트"></label>
+  <button type="submit">GET 전송</button>
+</form>
+
+<h2>POST 폼</h2>
+<form action="/cgi-bin/form.cgi" method="post">
+  <label>제목 <input name="title" value="Lab3"></label>
+  <label>내용 <textarea name="message">쓰레드 &amp; 소켓 &lt;실습&gt;</textarea></label>
+  <button type="submit">POST 전송</button>
+</form>
+
+<h2>그 밖의 CGI</h2>
+<ul>
+  <li><a href="/cgi-bin/env.sh?from=link">env.sh</a> — 셸 스크립트 CGI가 받은 환경 변수</li>
+  <li><a href="/hello.txt">hello.txt</a> — 정적 텍스트 파일</li>
+  <li><a href="/missing.html">missing.html</a> — 404 응답</li>
+</ul>
+</body>
+</html>
